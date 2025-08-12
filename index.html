@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Responsive Stand Fan (SVG) — Interactive</title>
+    <style>
+        :root {
+            --bg: #1f2630;
+            --card: #e9f1fb;
+            --accent: #0a84ff;
+            --muted: #7b8794;
+            --shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Basic reset */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html,
+        body {
+            height: 100%
+        }
+
+        body {
+            background: linear-gradient(180deg, #0f1720 0%, #18232b 60%);
+            color: var(--card);
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(12px, 2.5vh, 24px);
+        }
+
+        /* Container scales and maintains aspect */
+        .stage {
+            width: min(92vw, 860px);
+            max-width: 980px;
+            aspect-ratio: 16/9;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(0, 0, 0, 0.06));
+            border-radius: 14px;
+            padding: clamp(12px, 2.4vh, 20px);
+            display: grid;
+            grid-template-columns: 1fr min(320px, 36%);
+            gap: clamp(12px, 1.8vh, 20px);
+            align-items: center;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: visible;
+        }
+
+        /* Left: fan visual (centered) */
+        .visual {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            position: relative;
+            min-width: 0;
+        }
+
+        /* Right: controls card */
+        .controls {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            padding: clamp(12px, 2vh, 18px);
+            display: flex;
+            flex-direction: column;
+            gap: clamp(10px, 1.6vh, 14px);
+            align-items: stretch;
+        }
+
+        .controls h2 {
+            font-size: clamp(1.1rem, 1.8vw, 1.3rem);
+            color: var(--card);
+            margin-bottom: 6px;
+        }
+
+        .controls p {
+            color: var(--muted);
+            font-size: 0.95rem;
+            margin-bottom: 6px;
+        }
+
+        /* Toggle & speed row */
+        .row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .power-button {
+            appearance: none;
+            border: none;
+            background: linear-gradient(180deg, #0b63d6, #0066d4);
+            color: white;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 0 6px 10px rgba(10, 100, 220, 0.18), inset 0 -2px 2px rgba(0, 0, 0, 0.15);
+        }
+
+        .power-button.off {
+            background: linear-gradient(180deg, #3a3f46, #2c3238);
+            box-shadow: none;
+        }
+
+        /* Speed slider */
+        .speed-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .speed-value {
+            font-weight: 600;
+            color: var(--card);
+            font-size: 0.95rem;
+        }
+
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 10px;
+            background: linear-gradient(90deg, #2a2f35, #101214);
+            border-radius: 8px;
+            outline: none;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 4px 10px rgba(10, 132, 255, 0.28);
+            cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Oscillation toggle */
+        .checkbox {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--card);
+            font-size: 0.95rem;
+        }
+
+        .checkbox input {
+            transform: scale(1.2);
+        }
+
+        /* Footer small text */
+        .muted {
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        /* Responsive: stack on small widths */
+        @media (max-width:720px) {
+            .stage {
+                grid-template-columns: 1fr;
+                aspect-ratio: 9/14;
+            }
+
+            .controls {
+                order: 2;
+            }
+
+            .visual {
+                order: 1;
+                padding-top: 6%;
+            }
+        }
+
+        /* ====== Fan specific layout ====== */
+        .fan {
+            width: min(84vmin, 520px);
+            /* keeps fan large yet bounded */
+            max-width: 100%;
+            aspect-ratio: 1/1.6;
+            /* tall: includes base & pole */
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            pointer-events: none;
+            /* visual only; controls separate */
+        }
+
+        /* svg container to keep the fan fluid */
+        .fan-svg {
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        /* blade rotation animation (controlled by JS via CSS custom properties) */
+        .blade-rot {
+            transform-origin: 50% 50%;
+            animation-name: blade-spin;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+            animation-play-state: paused;
+            /* starts paused */
+            /* JS will set: animation-duration via inline style or CSS var */
+        }
+
+        @keyframes blade-spin {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Oscillation (head rotates left-right) */
+        .oscillate {
+            transform-origin: 50% 60%;
+            animation: oscillate 2s ease-in-out infinite;
+            animation-play-state: paused;
+        }
+
+        @keyframes oscillate {
+            0% {
+                transform: rotateY(0deg) translateZ(0);
+            }
+
+            25% {
+                transform: rotateY(-12deg) translateZ(0);
+            }
+
+            50% {
+                transform: rotateY(0deg) translateZ(0);
+            }
+
+            75% {
+                transform: rotateY(12deg) translateZ(0);
+            }
+
+            100% {
+                transform: rotateY(0deg) translateZ(0);
+            }
+        }
+
+        /* grill/backplate and shadows */
+        .fan .grill {
+            filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+        }
+
+        .stand-shadow {
+            position: absolute;
+            bottom: 6%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50%;
+            height: 6%;
+            border-radius: 50%;
+            background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.08));
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        /* Respect pref reduced motion: stop animations and hide auto motion */
+        @media (prefers-reduced-motion: reduce) {
+
+            .blade-rot,
+            .oscillate {
+                animation: none !important;
+                transform: none !important;
+            }
+
+            input[type=range]::-webkit-slider-thumb {
+                transition: none;
+            }
+        }
+
+        /* Small visual tweaks */
+        .sr-only {
+            position: absolute !important;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="stage" aria-label="Interactive stand fan demo">
+        <!-- Visual area -->
+        <section class="visual" aria-hidden="false">
+            <div class="fan" id="fanRoot" role="img" aria-label="Animated stand fan illustration">
+                <svg class="fan-svg" viewBox="0 0 420 700" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <!-- Shadow under base -->
+                    <ellipse cx="210" cy="640" rx="150" ry="18" fill="rgba(0,0,0,0.35)" />
+
+                    <!-- Base (platform) -->
+                    <g id="base">
+                        <rect x="110" y="580" width="200" height="18" rx="9" fill="#2b2f36" />
+                        <rect x="125" y="520" width="170" height="70" rx="18" fill="#11151a" />
+                        <rect x="140" y="510" width="140" height="10" rx="5" fill="#3a3f46" />
+                    </g>
+
+                    <!-- Pole -->
+                    <g id="pole">
+                        <rect x="200" y="240" width="20" height="270" rx="10" fill="#bfc8d6" />
+                        <rect x="196" y="220" width="28" height="30" rx="14" fill="#e6edf7" />
+                        <!-- joint -->
+                        <circle cx="210" cy="240" r="12" fill="#9aa6b5" />
+                    </g>
+
+                    <!-- Head group (we'll oscillate this) -->
+                    <g id="head" transform="translate(0,0)" class="oscillate" style="transform-origin:210px 240px;">
+                        <!-- Rear cover -->
+                        <ellipse cx="210" cy="160" rx="110" ry="80" fill="#dbe9ff" stroke="#a8c2ea" stroke-width="3" />
+                        <!-- Stand neck -->
+                        <rect x="188" y="200" width="44" height="40" rx="10" fill="#dbe9ff" />
+
+                        <!-- Grill outer ring -->
+                        <g class="grill" transform="translate(0,0)">
+                            <circle cx="210" cy="150" r="80" fill="transparent" stroke="#97b3df" stroke-width="10" />
+                            <circle cx="210" cy="150" r="6" fill="#475a71" />
+                            <!-- grill spokes -->
+                            <g stroke="#b9cfe8" stroke-width="3" stroke-linecap="round">
+                                <line x1="210" y1="70" x2="210" y2="230"></line>
+                                <line x1="130" y1="150" x2="290" y2="150"></line>
+                                <line x1="150" y1="95" x2="270" y2="205"></line>
+                                <line x1="270" y1="95" x2="150" y2="205"></line>
+                            </g>
+
+                            <!-- Blades group (rotating) -->
+                            <g id="blades" class="blade-rot"
+                                style="animation-duration: 2s; transform-origin:210px 150px;">
+                                <!-- Blade 1 -->
+                                <path d="M210 150 C 260 120, 280 120, 295 150 C 280 170, 260 175, 210 150 Z"
+                                    fill="#d6e9ff" opacity="0.98" />
+                                <!-- Blade 2 -->
+                                <path d="M210 150 C 260 120, 280 120, 295 150 C 280 170, 260 175, 210 150 Z"
+                                    fill="#d6e9ff" opacity="0.98" transform="rotate(90 210 150)" />
+                                <!-- Blade 3 -->
+                                <path d="M210 150 C 260 120, 280 120, 295 150 C 280 170, 260 175, 210 150 Z"
+                                    fill="#d6e9ff" opacity="0.98" transform="rotate(180 210 150)" />
+                                <!-- Blade 4 -->
+                                <path d="M210 150 C 260 120, 280 120, 295 150 C 280 170, 260 175, 210 150 Z"
+                                    fill="#d6e9ff" opacity="0.98" transform="rotate(270 210 150)" />
+                                <!-- Center cap -->
+                                <circle cx="210" cy="150" r="12" fill="#2b3946" stroke="#8196b1" stroke-width="2" />
+                            </g>
+
+                        </g>
+                </svg>
+
+                <div class="stand-shadow" aria-hidden="true"></div>
+            </div>
+        </section>
+
+        <!-- Controls -->
+        <aside class="controls" aria-label="Fan controls">
+            <div>
+                <h2 id="fanTitle">Stand Fan</h2>
+                <p class="muted">Power, speed and oscillation controls. Works with keyboard and respects reduced motion
+                    preference.</p>
+            </div>
+
+            <div class="row" style="gap:12px;">
+                <button id="powerBtn" class="power-button off" aria-pressed="false"
+                    aria-label="Turn fan on">Power</button>
+
+                <div class="speed-wrap" aria-hidden="false">
+                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <span class="speed-value">Speed: <strong id="speedLabel">0</strong></span>
+                        <span class="muted" style="font-size:0.85rem;">RPM simulated</span>
+                    </div>
+                    <input id="speedRange" type="range" min="0" max="5" step="1" value="0"
+                        aria-labelledby="speedLabel" />
+                </div>
+            </div>
+
+            <label class="checkbox" title="Toggle oscillation">
+                <input id="oscToggle" type="checkbox" aria-checked="false" />
+                <span>Oscillation</span>
+            </label>
+
+            <div style="margin-top:6px;">
+                <p class="muted">Tip: use arrow keys to change the speed slider when focused. Press
+                    <strong>Power</strong> to start/stop.</p>
+            </div>
+
+            <!-- Hidden live region for accessibility feedback -->
+            <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+        </aside>
+    </main>
+
+    <script>
+        // Elements
+        const powerBtn = document.getElementById('powerBtn');
+        const speedRange = document.getElementById('speedRange');
+        const speedLabel = document.getElementById('speedLabel');
+        const blades = document.getElementById('blades');
+        const oscToggle = document.getElementById('oscToggle');
+        const head = document.getElementById('head');
+        const live = document.getElementById('live');
+
+        // State
+        let isOn = false;
+        let speed = 0; // 0..5 where 0 = off
+        const baseDurations = [0, 3.0, 1.8, 1.2, 0.8, 0.45]; // seconds per rotation for speeds 0..5
+        // Faster speed = smaller duration
+        // We'll map speed slider to animation-duration.
+
+        // Helper to apply blade animation based on speed
+        function applyBladeAnimation() {
+            if (!blades) return;
+            if (speed === 0 || !isOn) {
+                blades.style.animationPlayState = 'paused';
+                blades.style.transform = 'rotate(0deg)'; // reset
+                blades.style.transition = 'transform 250ms linear';
+                speedLabel.textContent = 0;
+                live.textContent = 'Fan turned off';
+                return;
+            }
+            const dur = baseDurations[speed] ?? 1.2;
+            blades.style.animationDuration = dur + 's';
+            blades.style.animationPlayState = 'running';
+            speedLabel.textContent = speed;
+            live.textContent = `Fan set to speed ${speed}`;
+        }
+
+        // Power toggle
+        function togglePower() {
+            isOn = !isOn;
+            powerBtn.setAttribute('aria-pressed', String(isOn));
+            powerBtn.classList.toggle('off', !isOn);
+            powerBtn.textContent = isOn ? 'Power on' : 'Power';
+            if (!isOn) {
+                // pause animations
+                blades.style.animationPlayState = 'paused';
+                head.style.animationPlayState = 'paused';
+                oscToggle.checked = false;
+                oscToggle.setAttribute('aria-checked', 'false');
+            } else {
+                applyBladeAnimation();
+                if (oscToggle.checked) {
+                    head.style.animationPlayState = 'running';
+                }
+            }
+            live.textContent = isOn ? 'Fan powered on' : 'Fan powered off';
+        }
+
+        // Speed change
+        speedRange.addEventListener('input', (e) => {
+            speed = parseInt(e.target.value, 10);
+            if (!isOn && speed > 0) {
+                // If user increases speed while off — toggle on for convenience
+                isOn = true;
+                powerBtn.setAttribute('aria-pressed', 'true');
+                powerBtn.classList.remove('off');
+                powerBtn.textContent = 'Power on';
+            }
+            applyBladeAnimation();
+        });
+
+        // Power click
+        powerBtn.addEventListener('click', togglePower);
+        powerBtn.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePower(); }
+        });
+
+        // Oscillation toggle
+        oscToggle.addEventListener('change', (e) => {
+            const on = e.target.checked;
+            oscToggle.setAttribute('aria-checked', String(on));
+            if (on && isOn) {
+                head.style.animationPlayState = 'running';
+                live.textContent = 'Oscillation enabled';
+            } else {
+                head.style.animationPlayState = 'paused';
+                live.textContent = 'Oscillation disabled';
+            }
+        });
+
+        // Keyboard accessibility: arrow keys to change speed when focused
+        speedRange.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); speedRange.value = Math.min(5, +speedRange.value + 1); speedRange.dispatchEvent(new Event('input')); }
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); speedRange.value = Math.max(0, +speedRange.value - 1); speedRange.dispatchEvent(new Event('input')); }
+        });
+
+        // Initialize: respect reduced motion preference
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced) {
+            blades.style.animationPlayState = 'paused';
+            // disable oscillation UI
+            oscToggle.disabled = true;
+            oscToggle.parentElement.querySelector('span').textContent += ' (reduced motion)';
+        }
+
+        // Set initial states
+        applyBladeAnimation();
+        head.style.animationPlayState = 'paused';
+        blades.style.animationPlayState = 'paused';
+
+        // For accessibility: announce initial instructions
+        live.textContent = 'Fan ready. Press Power to start.';
+    </script>
+</body>
+
+</html>
